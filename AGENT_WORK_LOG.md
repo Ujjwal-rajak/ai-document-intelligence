@@ -53,3 +53,12 @@ This file records completed work and decisions in English.
 - Next.js `/` and `/chat` routes returned HTTP 200.
 - Added basic backend application logging.
 - Updated setup verification commands in `README.md`.
+
+### Foundation frontend integration
+
+- Added a frontend health check for `GET /api/v1/health`.
+- Added backend availability status to the chat workspace header.
+- Added `NEXT_PUBLIC_API_URL` configuration for local frontend development.
+- Verified frontend lint and production build.
+- Verified backend health test.
+- Verified live `/` and `/api/v1/health` responses.

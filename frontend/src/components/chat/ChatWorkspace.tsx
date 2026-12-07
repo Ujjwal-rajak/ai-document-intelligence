@@ -15,7 +15,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { ChangeEvent, FormEvent, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
 
 type Message = {
   id: number;
@@ -44,6 +44,9 @@ const starterMessages: Message[] = [
 ];
 
 export default function ChatWorkspace() {
+  const [backendStatus, setBackendStatus] = useState<
+    "checking" | "healthy" | "unavailable"
+  >("checking");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [conversations, setConversations] = useState(starterConversations);
   const [activeConversation, setActiveConversation] = useState(1);
@@ -57,6 +60,33 @@ export default function ChatWorkspace() {
   const [renameValue, setRenameValue] = useState("");
   const [isGenerating, setIsGenerating] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const apiUrl =
+      process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+    const controller = new AbortController();
+
+    async function checkBackendHealth() {
+      try {
+        const response = await fetch(`${apiUrl}/api/v1/health`, {
+          signal: controller.signal,
+        });
+
+        if (!response.ok) throw new Error("Backend health check failed");
+
+        const health = (await response.json()) as { status?: string };
+        setBackendStatus(health.status === "healthy" ? "healthy" : "unavailable");
+      } catch (error) {
+        if (!(error instanceof DOMException && error.name === "AbortError")) {
+          setBackendStatus("unavailable");
+        }
+      }
+    }
+
+    void checkBackendHealth();
+
+    return () => controller.abort();
+  }, []);
 
   function startNewChat() {
     const nextId = Math.max(0, ...conversations.map((chat) => chat.id)) + 1;
@@ -298,12 +328,29 @@ export default function ChatWorkspace() {
               <ChevronDown className="h-4 w-4 text-slate-400" />
             </button>
           </div>
-          <button
-            aria-label="More options"
-            className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
-          >
-            <MoreHorizontal className="h-5 w-5" />
-          </button>
+          <div className="flex items-center gap-2">
+            <span
+              className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                backendStatus === "healthy"
+                  ? "bg-emerald-50 text-emerald-700"
+                  : backendStatus === "checking"
+                    ? "bg-slate-100 text-slate-500"
+                    : "bg-red-50 text-red-700"
+              }`}
+            >
+              {backendStatus === "healthy"
+                ? "Backend online"
+                : backendStatus === "checking"
+                  ? "Checking backend"
+                  : "Backend offline"}
+            </span>
+            <button
+              aria-label="More options"
+              className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-slate-100"
+            >
+              <MoreHorizontal className="h-5 w-5" />
+            </button>
+          </div>
         </header>
 
         <div className="flex-1 overflow-y-auto">

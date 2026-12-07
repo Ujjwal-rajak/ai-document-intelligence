@@ -52,3 +52,9 @@ cd frontend
 npm run lint
 npm run build
 ```
+
+Create `frontend/.env.local` for a local frontend configuration:
+
+```text
+NEXT_PUBLIC_API_URL=http://127.0.0.1:8000
+```
