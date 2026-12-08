@@ -1,36 +1,56 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Document AI frontend
 
-## Getting Started
+The frontend is a Next.js App Router application that connects the chat
+workspace to the FastAPI conversations and documents APIs.
 
-First, run the development server:
+## Local setup
 
-```bash
+From `frontend/`, create `.env.local` from the example if needed:
+
+```powershell
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Set the API base URL in `.env.local`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```text
+NEXT_PUBLIC_API_BASE_URL=http://127.0.0.1:8000/api/v1
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Start the backend separately from `backend/`:
 
-## Learn More
+```powershell
+uvicorn app.main:app --reload --port 8000
+```
 
-To learn more about Next.js, take a look at the following resources:
+The frontend API helper reads `NEXT_PUBLIC_API_BASE_URL`. It also accepts the
+legacy `NEXT_PUBLIC_API_URL` setting, and defaults to the local API URL above.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Chat behavior
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Conversations and message history load from the backend.
+- New chats, messages, and deletions use the `/api/v1/conversations` endpoints.
+- Assistant replies use retrieved document chunks and stream into the chat as
+  they are generated.
+- Source relationships are persisted by the backend, but the chat UI does not
+  render a separate sources list.
+- PDF files selected with the attachment control upload to
+  `POST /api/v1/documents`.
+- Upload progress and server-side processing status are shown in the composer.
+- Successfully uploaded PDFs appear as compact chips above the composer until
+  a question is submitted. The document manager remains available from the
+  composer, where uploaded documents can be deleted.
+- Chat search filters the conversations already loaded in the browser.
+- Rename is disabled because the API does not provide a rename endpoint.
+- Only PDFs are accepted. OCR is not available for scanned/image-only files.
+- Answers use the configured Ollama embedding and chat models. Run Ollama and
+  make both models available before asking document questions.
+- The MVP does not include authentication or user isolation.
 
-## Deploy on Vercel
+## Checks
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```powershell
+npm run lint
+npm run build
+```
